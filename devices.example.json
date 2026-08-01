@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Velador 1",
+    "id": "<device id, ej: eb7da05557df92e811kteu>",
+    "key": "<local key, 16 caracteres>",
+    "mac": "aa:bb:cc:dd:ee:ff",
+    "uuid": "<uuid del dispositivo, 16 hex>",
+    "category": "dj",
+    "product_id": "<product id>",
+    "product_name": "",
+    "model": "LED SmartBright A60 10W E27",
+    "sub": false
+  },
+  {
+    "name": "Velador 2",
+    "id": "<device id>",
+    "key": "<local key>",
+    "mac": "aa:bb:cc:dd:ee:00",
+    "uuid": "<uuid>",
+    "category": "dj",
+    "product_id": "<product id>",
+    "product_name": "",
+    "model": "LED SmartBright A60 10W E27",
+    "sub": false
+  }
+]

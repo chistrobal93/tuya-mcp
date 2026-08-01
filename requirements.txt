@@ -1,0 +1,4 @@
+mcp>=1.28.0
+tinytuya>=1.18.1
+bleak>=3.0.2
+tuya-ble>=0.1.0

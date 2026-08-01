@@ -1,0 +1,6 @@
+{
+    "apiKey": "<ACCESS_ID de tu proyecto en iot.tuya.com>",
+    "apiSecret": "<ACCESS_SECRET de tu proyecto en iot.tuya.com>",
+    "apiRegion": "us",
+    "apiDeviceID": "<id de cualquiera de tus dispositivos>"
+}
