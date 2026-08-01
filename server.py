@@ -101,6 +101,25 @@ def _send(dev, commands):
     return _get_cloud().sendcommand(dev["id"], {"commands": commands})
 
 
+def _color_a_hsv(color):
+    """Convierte un nombre/hex de color a HSV de Tuya (h:0-360, s:0-1000, v:0-1000).
+
+    Devuelve (h, s, v, r, g, b) o None si el color no se reconoce.
+    """
+    c = color.strip().lower()
+    if c in COLORES:
+        r, g, b = COLORES[c]
+    elif c.startswith("#") and len(c) == 7:
+        try:
+            r, g, b = int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
+        except ValueError:
+            return None
+    else:
+        return None
+    hh, ss, vv = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    return round(hh * 360), round(ss * 1000), round(vv * 1000), r, g, b
+
+
 @mcp.tool()
 def listar_luces() -> str:
     """Lista todas las ampolletas configuradas con su estado (on/off) actual."""
@@ -190,20 +209,12 @@ def color(nombre: str, color: str) -> str:
     dev = _find_device(nombre)
     if not dev:
         return f"No encontré ninguna luz que coincida con '{nombre}'."
-    c = color.strip().lower()
-    if c in COLORES:
-        r, g, b = COLORES[c]
-    elif c.startswith("#") and len(c) == 7:
-        try:
-            r, g, b = int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
-        except ValueError:
-            return f"Color hex inválido: '{color}'."
-    else:
+    parsed = _color_a_hsv(color)
+    if parsed is None:
         disponibles = ", ".join(sorted(set(COLORES)))
         return f"No reconozco el color '{color}'. Usa hex (#RRGGBB) o uno de: {disponibles}."
-    # RGB (0-255) -> HSV de Tuya (h:0-360, s:0-1000, v:0-1000)
-    hh, ss, vv = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-    hsv = {"h": round(hh * 360), "s": round(ss * 1000), "v": round(vv * 1000)}
+    h, s, v, r, g, b = parsed
+    hsv = {"h": h, "s": s, "v": v}
     try:
         _send(dev, [
             {"code": "switch_led", "value": True},
