@@ -19,6 +19,7 @@ snapshot.json
 tinytuya.json
 tuya-config.txt
 tuya-raw.json
+ble_addr.json
 
 # Environment files
 .env
