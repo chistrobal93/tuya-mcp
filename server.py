@@ -15,6 +15,8 @@ from pathlib import Path
 import tinytuya
 from mcp.server.fastmcp import FastMCP
 
+import ble
+
 PROJECT_DIR = Path(__file__).resolve().parent
 DEVICES_FILE = PROJECT_DIR / "devices.json"
 CONFIG_FILE = PROJECT_DIR / "tinytuya.json"
@@ -273,6 +275,91 @@ def activar_escena(nombre: str) -> str:
     if not (isinstance(resp, dict) and resp.get("success")):
         return f"La nube rechazó la escena '{match['name']}': {json.dumps(resp, ensure_ascii=False)}"
     return f"Activé la escena '{match['name']}'."
+
+
+# --------------------------------------------------------------------------- #
+# Control local por Bluetooth (BLE)
+#
+# Alternativa al control por nube: habla directo con las ampolletas por Bluetooth
+# usando las mismas credenciales de devices.json. Útil sin internet / cuando la
+# nube falla. La primera vez que se usa una ampolleta se identifica su dirección
+# BLE (puede tardar unos segundos) y se cachea en ble_addr.json.
+# --------------------------------------------------------------------------- #
+@mcp.tool()
+def escanear_ble() -> str:
+    """Escanea por Bluetooth e identifica qué ampolletas están al alcance (BLE)."""
+    devices = _load_devices()
+    if not devices:
+        return "No hay dispositivos configurados."
+    try:
+        cache = ble.escanear(devices)
+    except Exception as e:
+        return f"Error escaneando por Bluetooth: {e}"
+    lineas = []
+    for d in devices:
+        addr = cache.get(d["id"])
+        nombre = d.get("name", "(sin nombre)")
+        lineas.append(f"• {nombre}: {addr}" if addr else f"• {nombre}: no encontrada por BLE")
+    return "\n".join(lineas)
+
+
+@mcp.tool()
+def encender_ble(nombre: str) -> str:
+    """Enciende una ampolleta por Bluetooth (control local, sin nube)."""
+    dev = _find_device(nombre)
+    if not dev:
+        return f"No encontré ninguna luz que coincida con '{nombre}'."
+    try:
+        ble.encender(dev)
+        return f"Encendí '{dev['name']}' por Bluetooth."
+    except Exception as e:
+        return f"Error encendiendo '{dev['name']}' por BLE: {e}"
+
+
+@mcp.tool()
+def apagar_ble(nombre: str) -> str:
+    """Apaga una ampolleta por Bluetooth (control local, sin nube)."""
+    dev = _find_device(nombre)
+    if not dev:
+        return f"No encontré ninguna luz que coincida con '{nombre}'."
+    try:
+        ble.apagar(dev)
+        return f"Apagué '{dev['name']}' por Bluetooth."
+    except Exception as e:
+        return f"Error apagando '{dev['name']}' por BLE: {e}"
+
+
+@mcp.tool()
+def brillo_ble(nombre: str, nivel: int) -> str:
+    """Ajusta el brillo (0-100) de una ampolleta por Bluetooth (control local)."""
+    dev = _find_device(nombre)
+    if not dev:
+        return f"No encontré ninguna luz que coincida con '{nombre}'."
+    nivel = max(0, min(100, int(nivel)))
+    valor = max(10, round(nivel / 100 * 1000))  # bright_value_v2 va de 10 a 1000
+    try:
+        ble.brillo(dev, valor)
+        return f"Brillo de '{dev['name']}' al {nivel}% por Bluetooth."
+    except Exception as e:
+        return f"Error ajustando brillo de '{dev['name']}' por BLE: {e}"
+
+
+@mcp.tool()
+def color_ble(nombre: str, color: str) -> str:
+    """Cambia el color de una ampolleta por Bluetooth. Nombres (rojo, azul...) o hex #RRGGBB."""
+    dev = _find_device(nombre)
+    if not dev:
+        return f"No encontré ninguna luz que coincida con '{nombre}'."
+    parsed = _color_a_hsv(color)
+    if parsed is None:
+        disponibles = ", ".join(sorted(set(COLORES)))
+        return f"No reconozco el color '{color}'. Usa hex (#RRGGBB) o uno de: {disponibles}."
+    h, s, v, r, g, b = parsed
+    try:
+        ble.color(dev, h, s, v)
+        return f"Color de '{dev['name']}' cambiado a {color} (RGB {r},{g},{b}) por Bluetooth."
+    except Exception as e:
+        return f"Error cambiando color de '{dev['name']}' por BLE: {e}"
 
 
 if __name__ == "__main__":
